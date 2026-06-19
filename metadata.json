@@ -1,0 +1,9 @@
+{
+  "name": "AI Personal Development Companion",
+  "description": "An intelligent life coach and micro-progression companion for students to develop custom skills in leadership, active communication, creativity, and consistent habits.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
