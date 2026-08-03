@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StudentProfile } from '../types';
-import { Sparkles, ArrowRight, ShieldCheck, Lock, User, Key } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, Lock, User, Key, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface OnboardingProps {
@@ -342,6 +342,18 @@ export default function Onboarding({ onSave }: OnboardingProps) {
                     >
                       Choose Growth Areas <ArrowRight className="w-4 h-4 ml-2" />
                     </button>
+
+
+
+                    <button
+                      type="button"
+                      className="hidden"
+                    >
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                        <path fill="#EA4335" d="M12.24 10.285V14.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.579-7.859-7.994s3.53-7.995 7.859-7.995c2.465 0 4.12 1.025 5.058 1.926l3.245-3.13C18.3 1.91 15.54 1 12.24 1 6.033 1 1 6.033 1 12.25s5.033 11.25 11.24 11.25c6.478 0 10.793-4.537 10.793-10.99 0-.74-.08-1.3-.176-1.855H12.24z"/>
+                      </svg>
+                      <span>Sign Up with Gmail</span>
+                    </button>
                   </div>
                 ) : (
                   <div className="space-y-6">
@@ -444,11 +456,28 @@ export default function Onboarding({ onSave }: OnboardingProps) {
                 >
                   Retrieve Aura Workspace <ShieldCheck className="w-4 h-4 ml-2" />
                 </button>
+
+                <div className="hidden">
+                  <div className="flex-grow border-t border-white/5"></div>
+                  <span className="flex-shrink mx-4 text-[9px] uppercase tracking-widest text-[#9CA3AF] font-bold font-mono">Or Use Google SSO</span>
+                  <div className="flex-grow border-t border-white/5"></div>
+                </div>
+
+                <button
+                  type="button"
+                  className="hidden"
+                >
+                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                    <path fill="#EA4335" d="M12.24 10.285V14.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.579-7.859-7.994s3.53-7.995 7.859-7.995c2.465 0 4.12 1.025 5.058 1.926l3.245-3.13C18.3 1.91 15.54 1 12.24 1 6.033 1 1 6.033 1 12.25s5.033 11.25 11.24 11.25c6.478 0 10.793-4.537 10.793-10.99 0-.74-.08-1.3-.176-1.855H12.24z"/>
+                  </svg>
+                  <span>Sign In with Gmail</span>
+                </button>
               </form>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+
     </div>
   );
 }

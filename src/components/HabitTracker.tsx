@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Habit } from '../types';
 import { Flame, CheckCircle, Circle, Plus, Trash2, Trophy, Clock } from 'lucide-react';
+import StreakCalendar from './StreakCalendar';
 
 interface HabitTrackerProps {
   habits: Habit[];
@@ -160,6 +161,11 @@ export default function HabitTracker({
             ))}
           </div>
         )}
+      </div>
+
+      {/* 7-Day Streak Calendar View */}
+      <div className="md:col-span-3">
+        <StreakCalendar habits={habits} onToggleHabit={onToggleHabit} />
       </div>
 
     </div>

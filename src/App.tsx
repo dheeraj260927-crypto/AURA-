@@ -51,10 +51,47 @@ const DEFAULT_CHALLENGES: Challenge[] = [
   }
 ];
 
+const getPastDateStr = (daysAgo: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return d.toISOString().split('T')[0];
+};
+
 const INITIAL_HABITS: Habit[] = [
-  { id: 'h-read', name: 'Read industry or skill publications (15m)', completedToday: false, history: {}, streak: 2 },
-  { id: 'h-work', name: 'Physical or mental decompression exercise (20m)', completedToday: false, history: {}, streak: 1 },
-  { id: 'h-learn', name: 'Learn something new outside academic bounds (20m)', completedToday: false, history: {}, streak: 3 }
+  { 
+    id: 'h-read', 
+    name: 'Read industry or skill publications (15m)', 
+    completedToday: false, 
+    history: {
+      [getPastDateStr(1)]: true,
+      [getPastDateStr(2)]: true,
+      [getPastDateStr(4)]: true,
+    }, 
+    streak: 2 
+  },
+  { 
+    id: 'h-work', 
+    name: 'Physical or mental decompression exercise (20m)', 
+    completedToday: false, 
+    history: {
+      [getPastDateStr(1)]: true,
+      [getPastDateStr(3)]: true,
+      [getPastDateStr(5)]: true,
+    }, 
+    streak: 1 
+  },
+  { 
+    id: 'h-learn', 
+    name: 'Learn something new outside academic bounds (20m)', 
+    completedToday: false, 
+    history: {
+      [getPastDateStr(1)]: true,
+      [getPastDateStr(2)]: true,
+      [getPastDateStr(3)]: true,
+      [getPastDateStr(6)]: true,
+    }, 
+    streak: 3 
+  }
 ];
 
 export default function App() {
@@ -709,12 +746,19 @@ export default function App() {
     let habitName = '';
     let completed = false;
     let newStreak = 0;
+    const todayStr = new Date().toISOString().split('T')[0];
     const updated = habits.map(h => {
       if (h.id === id) {
         completed = !h.completedToday;
         habitName = h.name;
         newStreak = completed ? h.streak + 1 : Math.max(0, h.streak - 1);
-        return { ...h, completedToday: completed, streak: newStreak };
+        const newHistory = { ...(h.history || {}) };
+        if (completed) {
+          newHistory[todayStr] = true;
+        } else {
+          delete newHistory[todayStr];
+        }
+        return { ...h, completedToday: completed, streak: newStreak, history: newHistory };
       }
       return h;
     });
@@ -834,6 +878,63 @@ export default function App() {
     }
   };
 
+  const handleResetProfileData = () => {
+    if (!activeUser) return;
+    
+    const user = activeUser.toLowerCase();
+    
+    // Clear all partitioned keys in localStorage for this user
+    window.localStorage.removeItem(`user_${user}_growth_student_profile`);
+    window.localStorage.removeItem(`user_${user}_growth_challenges`);
+    window.localStorage.removeItem(`user_${user}_growth_habits`);
+    window.localStorage.removeItem(`user_${user}_growth_chat_history`);
+    window.localStorage.removeItem(`user_${user}_growth_report`);
+    window.localStorage.removeItem(`user_${user}_growth_notifications`);
+    window.localStorage.removeItem(`user_${user}_unlocked_badge_ids`);
+    window.localStorage.removeItem(`user_${user}_pushed_alerts_history`);
+    
+    // Remove registry entry as well
+    try {
+      const registryStr = window.localStorage.getItem('aura_secured_registry') || '{}';
+      const registry = JSON.parse(registryStr);
+      if (registry[user]) {
+        delete registry[user];
+        window.localStorage.setItem('aura_secured_registry', JSON.stringify(registry));
+      }
+    } catch (e) {
+      console.error("Failed to clean up secured registry:", e);
+    }
+    
+    // Reset React states to defaults
+    setProfile(null);
+    setChallenges(DEFAULT_CHALLENGES);
+    setHabits(INITIAL_HABITS);
+    setChatMessages([]);
+    setWeeklyReport(null);
+    setUnlockedBadgeIds([]);
+    
+    const welcomeNotifications: AppNotification[] = [
+      {
+        id: 'welcome-reset',
+        title: 'Profile Reset Successfully',
+        message: `Your student profile and all associated growth telemetry progress have been completely reinitialized.`,
+        type: 'info',
+        timestamp: new Date().toISOString(),
+        read: false
+      }
+    ];
+    setNotifications(welcomeNotifications);
+    window.localStorage.setItem(`user_${user}_growth_notifications`, JSON.stringify(welcomeNotifications));
+    
+    setActiveTab('dashboard');
+    
+    addNotification(
+      "Profile Data Reset",
+      "All historical coaching benchmarks, streaks, and dialogues have been cleared.",
+      "info"
+    );
+  };
+
   const handleLogout = () => {
     window.localStorage.removeItem('aura_active_username');
     setActiveUser(null);
@@ -864,7 +965,7 @@ export default function App() {
               <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500/20 via-purple-500/10 to-transparent rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="relative w-12 h-12 bg-transparent flex items-center justify-center transition-all duration-300 group-hover:scale-105">
                 {/* Large Elegant Serif 'A' from photo */}
-                <span className="font-serif text-5xl font-light leading-none text-[#F3F4F6] html-light:text-black tracking-normal select-none -translate-y-0.5">
+                <span className="logo-letter font-serif text-5xl font-light leading-none text-[#F3F4F6] tracking-normal select-none -translate-y-0.5">
                   A
                 </span>
                 {/* Horizontal white overlay pill for 'AURA' */}
@@ -874,9 +975,9 @@ export default function App() {
               </div>
             </div>
             <div>
-              <span className="font-display font-bold text-white html-light:text-black tracking-[0.15em] text-base block leading-none">AURA</span>
-              <span className="text-[7.5px] text-[#A5A6AE] html-light:text-gray-700 font-mono font-extrabold uppercase tracking-[0.16em] block mt-1.5 flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-indigo-400 html-light:bg-indigo-600 animate-pulse" /> WORLD OF CHANGING PEOPLE
+              <span className="logo-title font-display font-bold text-white tracking-[0.15em] text-base block leading-none">AURA</span>
+              <span className="logo-caption-container text-[7.5px] text-[#A5A6AE] font-mono font-extrabold uppercase tracking-[0.16em] block mt-1.5 flex items-center gap-1.5">
+                <span className="logo-caption-dot w-1 h-1 rounded-full bg-indigo-400 animate-pulse" /> WORLD OF CHANGING PEOPLE
               </span>
             </div>
           </div>
@@ -1107,6 +1208,7 @@ export default function App() {
                   onGenerateReport={handleGenerateReport}
                   isGeneratingReport={isGeneratingReport}
                   isRefreshingChallenges={isRefreshingChallenges}
+                  onToggleHabit={handleToggleHabit}
                 />
               )}
 
@@ -1136,6 +1238,7 @@ export default function App() {
                   themePreference={themePreference}
                   onThemeChange={setThemePreference}
                   onLogout={handleLogout}
+                  onResetProfileData={handleResetProfileData}
                 />
               )}
 

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { StudentProfile, Challenge, WeeklyReport, GrowthScore, Habit, ChatMessage } from '../types';
 import { CheckCircle2, Circle, Trophy, Flame, ChevronRight, RefreshCw, Star, HelpCircle, Camera, Mic, Play, Square, Sparkles, X, Loader2, AlertCircle, Award } from 'lucide-react';
 import Achievements from './Achievements';
+import StreakCalendar from './StreakCalendar';
 
 interface DashboardProps {
   profile: StudentProfile;
@@ -17,6 +18,7 @@ interface DashboardProps {
   onGenerateReport: () => void;
   isGeneratingReport: boolean;
   isRefreshingChallenges: boolean;
+  onToggleHabit?: (id: string) => void;
 }
 
 export default function Dashboard({
@@ -31,7 +33,8 @@ export default function Dashboard({
   onRefreshChallenges,
   onGenerateReport,
   isGeneratingReport,
-  isRefreshingChallenges
+  isRefreshingChallenges,
+  onToggleHabit
 }: DashboardProps) {
 
   const totalScore = Math.round(
@@ -40,6 +43,8 @@ export default function Dashboard({
 
   const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(null);
   const [isHardwareActive, setIsHardwareActive] = useState(false);
+  const [isFaceVisible, setIsFaceVisible] = useState(true);
+  const [showFaceMissingPopup, setShowFaceMissingPopup] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordedText, setRecordedText] = useState("");
@@ -149,6 +154,13 @@ export default function Dashboard({
 
   const handleEvaluateChallenge = async () => {
     if (!selectedChallenge) return;
+    
+    // Check if user's face is visible or camera is inactive/blocked
+    if (!isHardwareActive || !isFaceVisible) {
+      setShowFaceMissingPopup(true);
+      return;
+    }
+
     setIsEvaluating(true);
     setEvaluationError("");
 
@@ -215,8 +227,8 @@ export default function Dashboard({
             <Star className="w-3.5 h-3.5 fill-current text-indigo-400" />
             <span>Active Student Growth Framework</span>
           </div>
-          <h1 className="font-display text-4xl font-black tracking-tight text-white">
-            Welcome back, <span className="bg-gradient-to-r from-white via-indigo-200 to-cyan-200 bg-clip-text text-transparent">{profile.name}</span>!
+          <h1 className="font-display text-4xl font-black tracking-tight text-white animate-fade-in">
+            Welcome back, <span className="profile-name-highlight bg-gradient-to-r from-white via-indigo-200 to-cyan-200 bg-clip-text text-transparent">{profile.name}</span>!
           </h1>
           <p className="text-[#9CA3AF] text-sm max-w-2xl leading-relaxed">
             Your career trajectory standard is actively set to <strong className="text-white font-bold underline decoration-indigo-500/50 decoration-2 underline-offset-4">{profile.careerGoal}</strong>. 
@@ -423,6 +435,17 @@ export default function Dashboard({
           chatMessages={chatMessages}
           report={report}
         />
+      </motion.div>
+
+      {/* 7-Day Streak Calendar View */}
+      <motion.div
+        initial={{ opacity: 0, y: 25 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-100px" }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="w-full"
+      >
+        <StreakCalendar habits={habits} onToggleHabit={onToggleHabit} />
       </motion.div>
 
       {/* Daily Challenges Section */}
@@ -632,15 +655,39 @@ export default function Dashboard({
                           className="absolute inset-0 w-full h-full object-cover rounded-2xl z-10"
                         />
                         {/* Interactive HUD Overlay */}
-                        <div className="absolute inset-x-3 top-3 z-20 flex justify-between items-center pointer-events-none">
-                          <div className="flex items-center space-x-1.5 bg-black/60 backdrop-blur-sm border border-[#34D399]/20 text-[9px] text-[#34D399] font-mono px-2 py-1 rounded-lg">
+                        <div className="absolute inset-x-3 top-3 z-20 flex justify-between items-center">
+                          <div className="flex items-center space-x-1.5 bg-black/70 backdrop-blur-sm border border-[#34D399]/20 text-[9px] text-[#34D399] font-mono px-2 py-1 rounded-lg select-none pointer-events-none">
                             <span className="w-1.5 h-1.5 bg-[#34D399] rounded-full animate-ping" />
                             <span>REC SYNCED</span>
                           </div>
-                          <div className="text-[9px] font-mono bg-black/60 backdrop-blur-sm text-gray-300 px-2   py-1 rounded-lg">
-                            POSTURE TARGET: CENTERED
-                          </div>
+                          
+                          {/* Face simulation testing control */}
+                          <button
+                            type="button"
+                            onClick={() => setIsFaceVisible(!isFaceVisible)}
+                            className={`cursor-pointer text-[9px] font-mono font-black px-2 py-1 rounded-lg border transition-all pointer-events-auto shadow-md select-none ${
+                              isFaceVisible 
+                                ? 'bg-[#34D399]/20 border-[#34D399]/40 text-[#34D399] hover:bg-[#34D399]/35' 
+                                : 'bg-red-500/20 border-red-500/40 text-red-300 hover:bg-red-500/35 animate-pulse'
+                            }`}
+                            title="Simulation Toggle: Click here to simulate face hidden / obstructed for testing popup"
+                          >
+                            FACE: {isFaceVisible ? 'VISIBLE' : 'HIDDEN ⚠️'}
+                          </button>
                         </div>
+
+                        {/* Covered Face Simulation Overlay */}
+                        {!isFaceVisible && (
+                          <div className="absolute inset-0 bg-black/85 backdrop-blur-[3px] flex flex-col items-center justify-center text-center p-4 z-15 select-none animate-fade-in">
+                            <div className="p-2.5 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl mb-1.5 animate-bounce">
+                              <AlertCircle className="w-5 h-5" />
+                            </div>
+                            <h6 className="text-[10px] uppercase font-mono font-bold tracking-widest text-red-400">Camera Stream Covered</h6>
+                            <p className="text-[9px] text-[#9CA3AF] max-w-[200px] leading-relaxed mt-0.5">
+                              Face not visible. Click the green/red top right button inside this camera container to make it visible.
+                            </p>
+                          </div>
+                        )}
 
                         {isRecording && (
                           <div className="absolute bottom-3 left-3 z-20 flex items-center space-x-2 bg-red-500/80 backdrop-blur-sm text-white text-[10px] font-mono px-2.5 py-1 rounded-lg">
@@ -851,6 +898,65 @@ export default function Dashboard({
               </div>
             )}
 
+          </div>
+        </div>
+      )}
+
+      {/* FACE MISSING POP-UP WARNING MODAL */}
+      {showFaceMissingPopup && (
+        <div id="face-missing-warning-dialog" className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl animate-fade-in">
+          <div className="relative w-full max-w-md bg-[#16161E] border border-red-500/35 rounded-3xl p-7 shadow-2xl overflow-hidden text-center space-y-6">
+            
+            {/* Red accent glowing background */}
+            <div className="absolute right-0 top-0 w-48 h-48 bg-red-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute left-0 bottom-0 w-48 h-48 bg-red-500/5 rounded-full blur-3xl pointer-events-none" />
+
+            {/* Glowing red circle warning icon */}
+            <div className="relative mx-auto w-14 h-14 bg-red-500/15 border border-red-500/30 text-red-400 rounded-full flex items-center justify-center animate-pulse">
+              <Camera className="w-5 h-5" />
+              <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 text-[9px] font-bold text-white items-center justify-center select-none">!</span>
+              </span>
+            </div>
+
+            <div className="space-y-2 relative z-10">
+              <h4 className="font-display font-extrabold text-lg text-white leading-tight">User Face is Required for Analyzing the Task</h4>
+              <p className="text-xs text-red-300 font-mono uppercase tracking-widest text-center font-bold">Aura Cognitive Telemetry Blocked</p>
+            </div>
+
+            <p className="text-xs text-[#9CA3AF] leading-relaxed max-w-sm mx-auto relative z-10">
+              Snow's personalized challenges require real-time posture tracking, micro-expression cues, and active vocal projection analysis to compile high-integrity presentation logs.
+              <br/><br/>
+              Your face is not currently visible. Please ensure that your camera feed is unlocked, fully clear, and that any physical camera obstructions are removed.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2 relative z-10">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFaceMissingPopup(false);
+                }}
+                className="flex-1 cursor-pointer py-3 text-xs font-bold uppercase tracking-wider text-[#9CA3AF] bg-[#22222E] hover:text-white rounded-xl transition-all"
+              >
+                Dismiss & Adjust
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFaceVisible(true);
+                  setIsHardwareActive(true);
+                  setShowFaceMissingPopup(false);
+                  setTimeout(() => {
+                    handleStartHardware();
+                  }, 150);
+                }}
+                className="flex-1 cursor-pointer py-3 text-xs font-bold uppercase tracking-wider text-white bg-indigo-500 hover:bg-indigo-600 rounded-xl transition-all"
+              >
+                Auto-Align Face
+              </button>
+            </div>
           </div>
         </div>
       )}
